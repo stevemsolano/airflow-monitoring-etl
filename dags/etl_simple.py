@@ -8,8 +8,10 @@ Simple Airflow 3 example: one SQL query, output file, email.
 extract runs one SQL query on transaction monitoring alerts. The same
 result feeds two things: the mart (load) and a risk summary (counts).
 load writes the output file (alerts_mart.csv). notify emails the team
-that the file is ready, through SMTP from .env (Gmail + App Password;
-the password is never in this file). If sending fails, the task fails.
+that the file is ready, through Gmail SMTP: the server settings come
+from .env, the login lives in the smtp_default connection (Admin ->
+Connections). The password is never in this file. If sending fails,
+the task fails.
 The database here is SQLite (comes with Python, no install needed).
 In production only the connection changes: SQL Server or Oracle,
 through an Airflow connection.
@@ -137,8 +139,9 @@ def counts(**context):
 
 
 def notify(**context):
-    """Tell the team the file is ready, by real email. SMTP settings live
-    in .env. The email is also saved as a .eml file. If sending fails,
+    """Tell the team the file is ready, by real email. The server
+    settings live in .env; the login lives in the smtp_default
+    connection. The email is also saved as a .eml file. If sending fails,
     the task fails."""
     from airflow.utils.email import send_email
 
@@ -182,7 +185,8 @@ def notify(**context):
     except Exception as exc:
         print("EMAIL NOT SENT: the SMTP settings are missing or wrong.")
         print(f"Error: {exc}")
-        print("Fix: add your Gmail App Password to .env (see setup.ps1),")
+        print("Fix: check the smtp_default connection (Admin -> Connections)")
+        print("and the SMTP lines in .env (see setup.ps1),")
         print("then run: docker compose up -d")
         raise
     print(f"Email sent to {TEAM_EMAIL}")

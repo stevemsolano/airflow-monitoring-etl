@@ -109,28 +109,36 @@ so the dashboard has the day's numbers without anyone touching it."
 
 ## Outgoing email (SMTP): so the DAG alert really arrives
 
-The `notify` task in `etl_sql_cleaning` sends the email through Gmail SMTP.
-`setup.ps1` already leaves the lines in `.env`; you just fill them in:
+The `notify` task (in `etl_simple` and `etl_sql_cleaning`) sends the
+email through Gmail SMTP. Two places hold the settings, and both are
+needed:
 
-1. In your Google account, turn on 2-Step Verification if it is off:
-   Google Account → Security → 2-Step Verification.
-2. On that same page: App passwords → app **Mail** → Generate. It gives you
-   16 characters.
-3. Open `.env` in your `airflow-lab` folder and fill in these lines: your
-   Gmail in `AIRFLOW__SMTP__SMTP_USER=` and `AIRFLOW__SMTP__SMTP_MAIL_FROM=`,
-   the recipient in `NOTIFY_EMAIL=` and the 16 characters (no spaces)
-   in `AIRFLOW__SMTP__SMTP_PASSWORD=`. That file is yours only, it never
-   goes to Git and nobody else sees it.
-4. Restart the containers so they read `.env`:
-   `docker compose up -d`
-5. Trigger the `etl_sql_cleaning` DAG and check your inbox
-   (the address you put in `NOTIFY_EMAIL`). The email is also saved as
-   `data/notifications/email_YYYY-MM-DD.eml`, as a record.
+- `.env` holds the server: host, port, TLS, the sender address and the
+  recipient. `setup.ps1` already leaves those lines; you just fill in
+  your Gmail in `AIRFLOW__SMTP__SMTP_MAIL_FROM=` and the recipient in
+  `NOTIFY_EMAIL=`.
+- The login (your Gmail + App Password) lives in an Airflow connection
+  named `smtp_default`, not in `.env`: Airflow 3 reads the SMTP login
+  only from that connection, so a user/password in `.env` would do
+  nothing. Create it in the UI: Admin → Connections → + Add:
+  Connection Id `smtp_default`, Connection Type `SMTP`,
+  Host `smtp.gmail.com`, Port `587`, Login your Gmail, Password the
+  16 characters (no spaces). No restart needed after saving it.
+
+To get the App Password: in your Google account, turn on 2-Step
+Verification if it is off (Google Account → Security → 2-Step
+Verification), then on that same page: App passwords → app **Mail** →
+Generate. It gives you 16 characters. Your normal Gmail password does
+not work for SMTP: it has to be the App Password.
+
+Then restart the containers so they read `.env` (`docker compose up -d`),
+trigger the DAG and check your inbox (the address you put in
+`NOTIFY_EMAIL`). The email is also saved as
+`data/notifications/email_YYYY-MM-DD.eml`, as a record.
 
 If the email does not arrive: open the logs of the `notify` task. If SMTP
 is not set up, the task fails on purpose (it does not stay green pretending
-it sent the alert) and the log says what is missing. Your normal Gmail
-password does not work for SMTP: it has to be the App Password.
+it sent the alert) and the log says what is missing.
 
 ## Step 0: Install Docker Desktop
 

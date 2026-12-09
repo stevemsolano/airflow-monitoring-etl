@@ -53,12 +53,15 @@ if (-not ($envLines -match '^FERNET_KEY=')) {
     $envLines += "FERNET_KEY=$key"
     Write-Host "FERNET_KEY generated and saved in .env (do not share it or commit it)." -ForegroundColor Yellow
 }
-# 4b. SMTP for the email alert in the etl_sql_cleaning DAG (Gmail).
-# Without this, the notify task cannot send the email and fails.
+# 4b. SMTP server for the email alert in the DAGs (Gmail). The server
+# settings live here in .env; the login does NOT: Airflow 3 reads the
+# SMTP login only from a connection named smtp_default (Admin ->
+# Connections in the UI), so SMTP_USER/SMTP_PASSWORD lines in .env would
+# do nothing. See the SMTP section in README.md for the connection fields.
 # The lines stay empty: fill them in .env with your Gmail address
-# (SMTP_USER and SMTP_MAIL_FROM), the recipient (NOTIFY_EMAIL) and your
-# Gmail App Password (SMTP_PASSWORD, created in your Google account,
-# never written here and never shared).
+# (SMTP_MAIL_FROM) and the recipient (NOTIFY_EMAIL).
+# The App Password (created in your Google account, never written here
+# and never shared) goes in the smtp_default connection, not in .env.
 # With 2-Step Verification on: Google Account -> Security ->
 # 2-Step Verification -> App passwords -> Mail -> Generate. It is 16
 # characters: paste them with no spaces.
@@ -67,8 +70,6 @@ $smtpLines = @(
     "AIRFLOW__SMTP__SMTP_PORT=587",
     "AIRFLOW__SMTP__SMTP_STARTTLS=True",
     "AIRFLOW__SMTP__SMTP_SSL=False",
-    "AIRFLOW__SMTP__SMTP_USER=",
-    "AIRFLOW__SMTP__SMTP_PASSWORD=",
     "AIRFLOW__SMTP__SMTP_MAIL_FROM=",
     "NOTIFY_EMAIL="
 )
@@ -76,8 +77,8 @@ foreach ($line in $smtpLines) {
     $key = ($line -split '=', 2)[0]
     if (-not ($envLines -match "^$key=")) { $envLines += $line }
 }
-if (-not ($envLines -match '^AIRFLOW__SMTP__SMTP_PASSWORD=.') -or -not ($envLines -match '^AIRFLOW__SMTP__SMTP_USER=.') -or -not ($envLines -match '^NOTIFY_EMAIL=.')) {
-    Write-Host "SMTP not set in .env: put your Gmail in SMTP_USER and SMTP_MAIL_FROM, the recipient in NOTIFY_EMAIL and your App Password in SMTP_PASSWORD." -ForegroundColor Yellow
+if (-not ($envLines -match '^AIRFLOW__SMTP__SMTP_MAIL_FROM=.') -or -not ($envLines -match '^NOTIFY_EMAIL=.')) {
+    Write-Host "SMTP not set in .env: put your Gmail in SMTP_MAIL_FROM and the recipient in NOTIFY_EMAIL. The login goes in the smtp_default connection (see README)." -ForegroundColor Yellow
 }
 $envLines | Set-Content ".env" -Encoding ascii
 
