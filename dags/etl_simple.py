@@ -1,11 +1,15 @@
 """
-Simple Airflow 3 example: one SQL query, two uses.
+Simple Airflow 3 example: one SQL query, output file, email.
 
     extract -> transform -> load
     extract -> counts
+    load + counts -> notify
 
 extract runs one SQL query on transaction monitoring alerts. The same
 result feeds two things: the mart (load) and a risk summary (counts).
+load writes the output file (alerts_mart.csv). notify emails the team
+that the file is ready, through SMTP from .env (Gmail + App Password;
+the password is never in this file). If sending fails, the task fails.
 The database here is SQLite (comes with Python, no install needed).
 In production only the connection changes: SQL Server or Oracle,
 through an Airflow connection.
@@ -24,6 +28,13 @@ from airflow.providers.standard.operators.python import PythonOperator
 DATA_DIR = "/opt/airflow/data"
 SOURCE_DB = os.path.join(DATA_DIR, "source_alerts.db")
 MART_FILE = os.path.join(DATA_DIR, "alerts_mart.csv")
+NOTIFY_DIR = os.path.join(DATA_DIR, "notifications")
+
+# Who gets the "file is ready" email. Read from the environment so the
+# address is not written in the code: set NOTIFY_EMAIL in the .env file
+# on the laptop (setup.ps1 adds the line), or an Airflow Variable in
+# production. The default is a placeholder.
+TEAM_EMAIL = os.environ.get("NOTIFY_EMAIL", "data-team@example.com")
 
 # Demo data: 8 transaction monitoring alerts for one day. In production
 # these rows would already be in the alerts table.
@@ -125,6 +136,59 @@ def counts(**context):
     return {"by_risk": by_risk, "by_status": by_status}
 
 
+def notify(**context):
+    """Tell the team the file is ready, by real email. SMTP settings live
+    in .env. The email is also saved as a .eml file. If sending fails,
+    the task fails."""
+    from airflow.utils.email import send_email
+
+    ti = context["ti"]
+    date = context["logical_date"].strftime("%Y-%m-%d")
+    counts = ti.xcom_pull(task_ids="counts")
+    alerts = ti.xcom_pull(task_ids="extract")
+    mart_file = ti.xcom_pull(task_ids="load")
+    by_risk = counts["by_risk"]
+    by_status = counts["by_status"]
+    review = [
+        a["alert_id"]
+        for a in alerts
+        if a["risk"] == "high" and a["status"] == "open"
+    ]
+    text_lines = [
+        f"The alerts mart for {date} is ready.",
+        f"File: {mart_file}",
+        "",
+        f"Alerts: {len(alerts)}",
+        "Risk: "
+        + ", ".join(f"{r} {by_risk.get(r, 0)}" for r in ("high", "medium", "low")),
+        "Status: "
+        + ", ".join(f"{s} {by_status.get(s, 0)}" for s in ("open", "closed")),
+        f"Needs review (high + open): {len(review)} ({', '.join(review)})",
+        "",
+        "This is an automatic message from the etl_simple DAG.",
+    ]
+    body_text = "\n".join(text_lines)
+    subject = f"Alerts mart ready - {date}"
+    # Save the email as a file first, as a record of what was sent.
+    os.makedirs(NOTIFY_DIR, exist_ok=True)
+    email_file = os.path.join(NOTIFY_DIR, f"email_{date}.eml")
+    with open(email_file, "w", encoding="utf-8") as fh:
+        fh.write(f"To: {TEAM_EMAIL}\nSubject: {subject}\n\n{body_text}\n")
+    print(f"Notification saved at {email_file}")
+    # Send it. The HTML version is the same text with line breaks.
+    html_body = "<html><body>" + body_text.replace("\n", "<br>\n") + "</body></html>"
+    try:
+        send_email(to=TEAM_EMAIL, subject=subject, html_content=html_body)
+    except Exception as exc:
+        print("EMAIL NOT SENT: the SMTP settings are missing or wrong.")
+        print(f"Error: {exc}")
+        print("Fix: add your Gmail App Password to .env (see setup.ps1),")
+        print("then run: docker compose up -d")
+        raise
+    print(f"Email sent to {TEAM_EMAIL}")
+    return email_file
+
+
 with DAG(
     dag_id="etl_simple",
     start_date=datetime(2026, 12, 1),
@@ -141,6 +205,8 @@ with DAG(
     t2 = PythonOperator(task_id="transform", python_callable=transform)
     t3 = PythonOperator(task_id="load", python_callable=load)
     t4 = PythonOperator(task_id="counts", python_callable=counts)
+    t5 = PythonOperator(task_id="notify", python_callable=notify)
 
     t1 >> [t2, t4]
     t2 >> t3
+    [t3, t4] >> t5
