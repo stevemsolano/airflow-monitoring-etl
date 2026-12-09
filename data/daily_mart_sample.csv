@@ -1,0 +1,43 @@
+date,queue,demand,completed,backlog,sla_met
+2026-11-25,KYC Onboarding,726,716,10,YES
+2026-11-25,Transaction Monitoring QC,581,544,37,NO
+2026-11-25,Sanctions Screening,337,329,8,YES
+2026-11-26,KYC Onboarding,715,681,34,YES
+2026-11-26,Transaction Monitoring QC,606,591,15,YES
+2026-11-26,Sanctions Screening,310,299,11,YES
+2026-11-27,KYC Onboarding,777,730,47,NO
+2026-11-27,Transaction Monitoring QC,554,521,33,NO
+2026-11-27,Sanctions Screening,329,327,2,YES
+2026-11-28,KYC Onboarding,735,685,50,NO
+2026-11-28,Transaction Monitoring QC,591,550,41,NO
+2026-11-28,Sanctions Screening,342,329,13,YES
+2026-11-29,KYC Onboarding,736,716,20,YES
+2026-11-29,Transaction Monitoring QC,540,533,7,YES
+2026-11-29,Sanctions Screening,307,304,3,YES
+2026-11-30,KYC Onboarding,783,764,19,YES
+2026-11-30,Transaction Monitoring QC,616,584,32,NO
+2026-11-30,Sanctions Screening,326,310,16,YES
+2026-12-01,KYC Onboarding,779,766,13,YES
+2026-12-01,Transaction Monitoring QC,580,554,26,YES
+2026-12-01,Sanctions Screening,356,340,16,YES
+2026-12-02,KYC Onboarding,798,782,16,YES
+2026-12-02,Transaction Monitoring QC,596,562,34,NO
+2026-12-02,Sanctions Screening,337,335,2,YES
+2026-12-03,KYC Onboarding,783,735,48,NO
+2026-12-03,Transaction Monitoring QC,592,582,10,YES
+2026-12-03,Sanctions Screening,308,292,16,NO
+2026-12-04,KYC Onboarding,773,754,19,YES
+2026-12-04,Transaction Monitoring QC,574,573,1,YES
+2026-12-04,Sanctions Screening,354,341,13,YES
+2026-12-05,KYC Onboarding,784,781,3,YES
+2026-12-05,Transaction Monitoring QC,579,568,11,YES
+2026-12-05,Sanctions Screening,353,348,5,YES
+2026-12-06,KYC Onboarding,798,756,42,NO
+2026-12-06,Transaction Monitoring QC,591,561,30,NO
+2026-12-06,Sanctions Screening,336,323,13,YES
+2026-12-07,KYC Onboarding,747,737,10,YES
+2026-12-07,Transaction Monitoring QC,540,535,5,YES
+2026-12-07,Sanctions Screening,358,339,19,NO
+2026-12-08,KYC Onboarding,786,763,23,YES
+2026-12-08,Transaction Monitoring QC,576,556,20,YES
+2026-12-08,Sanctions Screening,348,336,12,YES

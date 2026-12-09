@@ -1,0 +1,10 @@
+# Secrets and generated artifacts: never commit these.
+.env
+*.hyper
+__pycache__/
+*.pyc
+# Generated at runtime on the laptop (the sample mart stays tracked).
+data/*.db
+data/*.csv
+!data/daily_mart_sample.csv
+data/notifications/
