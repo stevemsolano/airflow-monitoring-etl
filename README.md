@@ -226,10 +226,11 @@ docker compose down -v     # stops and deletes volumes (start from zero)
 
 ## Files in this kit
 
-- `dags/etl_simple.py`: the simple example (sales, 3 steps). The one to
-  run live in an interview; syntax checked, run OK on 2026-12-08 21:42 EST
-  (3/3 green, 3.31 s) with the earlier Spanish version (same numbers: total
-  $260, ticket $65, top pants).
+- `dags/etl_simple.py`: the simple example: one SQL query on transaction
+  monitoring alerts, and the result feeds two things (the mart and a risk
+  summary). The one to run live in an interview; syntax checked. The first
+  run on 2026-12-08 21:42 EST (3/3 green, 3.31 s) was the earlier sales
+  version.
 - `dags/etl_sql_cleaning.py`: monitoring ETL with a real SQL source (SQLite,
   comes with Python) and cleaning with a quality report: 12 cases in per
   day, 6 rules, 6 clean cases out (received 6, closed 3, open 3; SLA 2 of 3
